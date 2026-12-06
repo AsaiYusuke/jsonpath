@@ -73,6 +73,46 @@ func BenchmarkParserFunc_qualifier_slice(b *testing.B) {
 	execParserFunc(jsonPath, srcJSON, b)
 }
 
+func BenchmarkParseSliceSyntax(b *testing.B) {
+	for b.Loop() {
+		if _, err := jsonpath.Parse(`$[10:9990:2]`); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkParserFunc_sliceLarge(b *testing.B) {
+	src := make([]any, 10000)
+	for index := range src {
+		src[index] = float64(index)
+	}
+
+	for _, test := range []struct {
+		name  string
+		query string
+	}{
+		{name: "forward", query: `$[0:10000:1]`},
+		{name: "reverse", query: `$[9999::-1]`},
+	} {
+		b.Run(test.name, func(b *testing.B) {
+			parserFunc, err := jsonpath.Parse(test.query)
+			if err != nil {
+				b.Fatal(err)
+			}
+
+			result := make([]any, 0, len(src))
+			args := []*[]any{&result}
+			b.ReportAllocs()
+			b.ResetTimer()
+			for b.Loop() {
+				if _, err := parserFunc(src, args...); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
+
 func BenchmarkParserFunc_qualifier_wildcard(b *testing.B) {
 	jsonPath := `$[*]`
 	srcJSON := `[{"a":123.456}]`

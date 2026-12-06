@@ -1,7 +1,7 @@
 package syntax
 
 type syntaxIndexSubscript struct {
-	*syntaxBasicSubscript
+	syntaxBasicSubscript
 
 	number    int
 	isOmitted bool
@@ -19,13 +19,10 @@ func (i *syntaxIndexSubscript) getIndex(srcLength int) int {
 	return i.number
 }
 
-func (i *syntaxIndexSubscript) count(srcLength int) int {
-	if i.getIndex(srcLength) >= 0 {
-		return 1
+func (i *syntaxIndexSubscript) getRange(srcLength int) (start, step, count int) {
+	start = i.getIndex(srcLength)
+	if start >= 0 {
+		return start, 0, 1
 	}
-	return 0
-}
-
-func (i *syntaxIndexSubscript) indexAt(srcLength int, ordinal int) int {
-	return i.getIndex(srcLength)
+	return 0, 0, 0
 }
