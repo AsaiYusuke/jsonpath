@@ -1,25 +1,27 @@
 package syntax
 
 type syntaxSlicePositiveStepSubscript struct {
-	*syntaxBasicSubscript
+	syntaxBasicSubscript
 
-	start *syntaxIndexSubscript
-	end   *syntaxIndexSubscript
-	step  *syntaxIndexSubscript
+	start        int
+	end          int
+	step         int
+	startOmitted bool
+	endOmitted   bool
 }
 
 func (s *syntaxSlicePositiveStepSubscript) getLoopStart(srcLength int) int {
-	if s.start.isOmitted {
+	if s.startOmitted {
 		return s.getNormalizedValue(0, srcLength)
 	}
-	return s.getNormalizedValue(s.start.number, srcLength)
+	return s.getNormalizedValue(s.start, srcLength)
 }
 
 func (s *syntaxSlicePositiveStepSubscript) getLoopEnd(srcLength int) int {
-	if s.end.isOmitted {
+	if s.endOmitted {
 		return s.getNormalizedValue(srcLength, srcLength)
 	}
-	return s.getNormalizedValue(s.end.number, srcLength)
+	return s.getNormalizedValue(s.end, srcLength)
 }
 
 func (s *syntaxSlicePositiveStepSubscript) getNormalizedValue(value int, srcLength int) int {
@@ -35,18 +37,15 @@ func (s *syntaxSlicePositiveStepSubscript) getNormalizedValue(value int, srcLeng
 	return value
 }
 
-func (s *syntaxSlicePositiveStepSubscript) count(srcLength int) int {
-	if s.step.number == 0 {
-		return 0
+func (s *syntaxSlicePositiveStepSubscript) getRange(
+	srcLength int) (start, step, count int) {
+
+	if s.step == 0 {
+		return 0, 0, 0
 	}
 	start, end := s.getLoopStart(srcLength), s.getLoopEnd(srcLength)
 	if end <= start {
-		return 0
+		return start, s.step, 0
 	}
-	step := s.step.number
-	return (end - start + step - 1) / step
-}
-
-func (s *syntaxSlicePositiveStepSubscript) indexAt(srcLength int, ordinal int) int {
-	return s.getLoopStart(srcLength) + ordinal*s.step.number
+	return start, s.step, (end - start + s.step - 1) / s.step
 }

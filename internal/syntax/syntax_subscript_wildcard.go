@@ -1,13 +1,9 @@
 package syntax
 
 type syntaxWildcardSubscript struct {
-	*syntaxBasicSubscript
+	syntaxBasicSubscript
 }
 
-func (*syntaxWildcardSubscript) count(srcLength int) int {
-	return srcLength
-}
-
-func (*syntaxWildcardSubscript) indexAt(srcLength int, ordinal int) int {
-	return ordinal
+func (*syntaxWildcardSubscript) getRange(srcLength int) (start, step, count int) {
+	return 0, 1, srcLength
 }

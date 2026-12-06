@@ -22,8 +22,10 @@ func (u *syntaxUnionQualifier) retrieve(
 
 	srcLen := len(srcArray)
 	for _, subscript := range u.subscripts {
-		for ord := range subscript.count(srcLen) {
-			if err := u.retrieveListNext(root, srcArray, subscript.indexAt(srcLen, ord), results); len(*results) == 0 && err != nil {
+		start, step, count := subscript.getRange(srcLen)
+		for ordinal := range count {
+			index := start + ordinal*step
+			if err := u.retrieveListNext(root, srcArray, index, results); len(*results) == 0 && err != nil {
 				deepestError = u.getMostResolvedError(err, deepestError)
 			}
 		}

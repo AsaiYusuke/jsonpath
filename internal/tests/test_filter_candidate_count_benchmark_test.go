@@ -36,3 +36,32 @@ func BenchmarkFilterComparisonCandidates(b *testing.B) {
 		})
 	}
 }
+
+func BenchmarkFilterCurrentNodeCandidates(b *testing.B) {
+	for _, size := range []int{1, 100, 10000} {
+		b.Run(fmt.Sprint(size), func(b *testing.B) {
+			src := make([]any, size)
+			for index := range src {
+				src[index] = float64(2)
+			}
+			if size > 0 {
+				src[0] = float64(1)
+			}
+
+			parserFunc, err := jsonpath.Parse(`$[?(@==1)]`)
+			if err != nil {
+				b.Fatal(err)
+			}
+
+			result := make([]any, 0, size)
+			args := []*[]any{&result}
+			b.ReportAllocs()
+			b.ResetTimer()
+			for b.Loop() {
+				if _, err := parserFunc(src, args...); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}

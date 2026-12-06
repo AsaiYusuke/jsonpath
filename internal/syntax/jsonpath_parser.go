@@ -420,33 +420,31 @@ func (p *jsonPathParser) pushScriptQualifier(text string) {
 
 func (p *jsonPathParser) pushSlicePositiveStepSubscript(start, end, step *syntaxIndexSubscript) {
 	p.push(&syntaxSlicePositiveStepSubscript{
-		syntaxBasicSubscript: &syntaxBasicSubscript{
-			valueGroup: true,
-		},
-		start: start,
-		end:   end,
-		step:  step,
+		valueGroup:   true,
+		start:        start.number,
+		end:          end.number,
+		step:         step.number,
+		startOmitted: start.isOmitted,
+		endOmitted:   end.isOmitted,
 	})
 }
 
 func (p *jsonPathParser) pushSliceNegativeStepSubscript(start, end, step *syntaxIndexSubscript) {
 	p.push(&syntaxSliceNegativeStepSubscript{
-		syntaxBasicSubscript: &syntaxBasicSubscript{
-			valueGroup: true,
-		},
-		start: start,
-		end:   end,
-		step:  step,
+		valueGroup:   true,
+		start:        start.number,
+		end:          end.number,
+		step:         step.number,
+		startOmitted: start.isOmitted,
+		endOmitted:   end.isOmitted,
 	})
 }
 
 func (p *jsonPathParser) _pushIndexSubscript(text string, isOmitted bool) {
 	p.push(&syntaxIndexSubscript{
-		syntaxBasicSubscript: &syntaxBasicSubscript{
-			valueGroup: false,
-		},
-		number:    p.toInt(text),
-		isOmitted: isOmitted,
+		valueGroup: false,
+		number:     p.toInt(text),
+		isOmitted:  isOmitted,
 	})
 }
 
@@ -460,9 +458,7 @@ func (p *jsonPathParser) pushOmittedIndexSubscript() {
 
 func (p *jsonPathParser) pushWildcardSubscript() {
 	p.push(&syntaxWildcardSubscript{
-		syntaxBasicSubscript: &syntaxBasicSubscript{
-			valueGroup: true,
-		},
+		valueGroup: true,
 	})
 }
 
