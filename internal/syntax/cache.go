@@ -28,10 +28,29 @@ func getSortedKeys(srcMap map[string]any) (*sort.StringSlice, int) {
 		(*sortKeys)[index] = key
 		index++
 	}
-	if mapLength > 1 {
-		sort.Sort(sortKeys)
-	}
+	sortKeysInPlace(sortKeys)
 	return sortKeys, mapLength
+}
+
+func getKeys(srcMap map[string]any) (*sort.StringSlice, int) {
+	mapLength := len(srcMap)
+	keys := sortSliceSyncPool.Get().(*sort.StringSlice)
+	if cap(*keys) < mapLength {
+		*keys = make(sort.StringSlice, mapLength)
+	}
+	*keys = (*keys)[:mapLength]
+	index := 0
+	for key := range srcMap {
+		(*keys)[index] = key
+		index++
+	}
+	return keys, mapLength
+}
+
+func sortKeysInPlace(keys *sort.StringSlice) {
+	if len(*keys) > 1 {
+		sort.Sort(keys)
+	}
 }
 
 func getSortedRecursiveKeys(srcMap map[string]any) (*sort.StringSlice, int) {

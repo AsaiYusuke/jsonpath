@@ -65,3 +65,37 @@ func BenchmarkFilterCurrentNodeCandidates(b *testing.B) {
 		})
 	}
 }
+
+func BenchmarkFilterMapCandidates(b *testing.B) {
+	for _, size := range []int{100, 10000} {
+		for _, matchPercent := range []int{1, 50, 100} {
+			name := fmt.Sprintf("%d/%d%%", size, matchPercent)
+			b.Run(name, func(b *testing.B) {
+				src := make(map[string]any, size)
+				matchCount := size * matchPercent / 100
+				for index := range size {
+					value := float64(2)
+					if index < matchCount {
+						value = 1
+					}
+					src[fmt.Sprintf("key-%05d", index)] = map[string]any{"a": value}
+				}
+
+				parserFunc, err := jsonpath.Parse(`$[?(@.a==1)]`)
+				if err != nil {
+					b.Fatal(err)
+				}
+
+				result := make([]any, 0, size)
+				args := []*[]any{&result}
+				b.ReportAllocs()
+				b.ResetTimer()
+				for b.Loop() {
+					if _, err := parserFunc(src, args...); err != nil {
+						b.Fatal(err)
+					}
+				}
+			})
+		}
+	}
+}

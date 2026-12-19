@@ -32,15 +32,15 @@ func (f *syntaxFilterQualifier) retrieveMap(
 		return f.newErrMemberNotExist()
 	}
 
-	sortKeys, keyLength := getSortedKeys(srcMap)
+	keys, keyLength := getKeys(srcMap)
 
 	buf := getNodeSlice()
 	if cap(*buf) < keyLength {
 		*buf = make([]any, keyLength)
 	}
 	*buf = (*buf)[:keyLength]
-	for index := range *sortKeys {
-		(*buf)[index] = srcMap[(*sortKeys)[index]]
+	for index := range *keys {
+		(*buf)[index] = srcMap[(*keys)[index]]
 	}
 
 	scratch := getSyntaxQueryScratch()
@@ -49,29 +49,37 @@ func (f *syntaxFilterQualifier) retrieveMap(
 
 	putNodeSlice(buf)
 
-	isEachResult := len(valueList) == len(srcMap)
+	var deepestError errors.ErrorRuntime
+	matchedKeyLength := keyLength
 
-	if !isEachResult {
+	if len(valueList) != len(srcMap) {
 		if valueList[0] == emptyEntity {
-			putSortSlice(sortKeys)
+			putSortSlice(keys)
 			return f.newErrMemberNotExist()
 		}
-	}
-
-	var deepestError errors.ErrorRuntime
-
-	for index := range *sortKeys {
-		if isEachResult {
+	} else {
+		matchedKeyLength = 0
+		for index := range keyLength {
 			if valueList[index] == emptyEntity {
 				continue
 			}
+			(*keys)[matchedKeyLength] = (*keys)[index]
+			matchedKeyLength++
 		}
-		if err := f.retrieveMapNext(root, srcMap, (*sortKeys)[index], results); len(*results) == 0 && err != nil {
+		if matchedKeyLength < keyLength {
+			*keys = (*keys)[:matchedKeyLength]
+		}
+	}
+
+	sortKeysInPlace(keys)
+
+	for index := range matchedKeyLength {
+		if err := f.retrieveMapNext(root, srcMap, (*keys)[index], results); len(*results) == 0 && err != nil {
 			deepestError = f.getMostResolvedError(err, deepestError)
 		}
 	}
 
-	putSortSlice(sortKeys)
+	putSortSlice(keys)
 
 	if len(*results) > 0 {
 		return nil
