@@ -1,13 +1,22 @@
 package syntax
 
 import (
+	"container/list"
 	"fmt"
 	"reflect"
+	"strings"
 	"sync"
 	"testing"
 
 	"github.com/AsaiYusuke/jsonpath/v2/config"
 )
+
+func resetParseCacheForTest() {
+	parseCache.mutex.Lock()
+	defer parseCache.mutex.Unlock()
+	parseCache.entries = make(map[parseCacheKey]*list.Element)
+	parseCache.lru.Init()
+}
 
 func TestParseCacheSeparatesAccessorMode(t *testing.T) {
 	src := map[string]any{"a": float64(1)}
@@ -172,5 +181,124 @@ func TestParseCachesDirectCalls(t *testing.T) {
 	}
 	if !reflect.DeepEqual(values, []any{float64(1)}) {
 		t.Fatalf("unexpected values from cached parser: %#v", values)
+	}
+}
+
+func TestParseCacheBypassesAggregateFunctions(t *testing.T) {
+	resetParseCacheForTest()
+	src := []any{float64(1), float64(2)}
+
+	cfg := config.Config{}
+	cfg.SetAggregateFunction("sum", func(values []any) (any, error) {
+		total := float64(0)
+		for _, value := range values {
+			total += value.(float64)
+		}
+		return total, nil
+	})
+
+	got, err := Retrieve(`$.*.sum()`, src, cfg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(got, []any{float64(3)}) {
+		t.Fatalf("got %#v, want aggregate result", got)
+	}
+
+	parseCache.mutex.Lock()
+	defer parseCache.mutex.Unlock()
+	key := parseCacheKey{jsonPath: `$.*.sum()`, accessorMode: false}
+	if _, ok := parseCache.entries[key]; ok {
+		t.Fatal("custom aggregate query was cached")
+	}
+}
+
+func TestParseCacheBypassesLongQueries(t *testing.T) {
+	resetParseCacheForTest()
+	query := "$." + strings.Repeat("x", parseCacheMaxQueryBytes)
+
+	parseCache.mutex.Lock()
+	before := parseCache.lru.Len()
+	parseCache.mutex.Unlock()
+
+	if _, err := Parse(query); err != nil {
+		t.Fatalf("unexpected parse error for over-limit query: %v", err)
+	}
+
+	parseCache.mutex.Lock()
+	defer parseCache.mutex.Unlock()
+	if got := parseCache.lru.Len(); got != before {
+		t.Fatalf("long query changed cache size: got %d, want %d", got, before)
+	}
+	key := parseCacheKey{jsonPath: query}
+	if _, ok := parseCache.entries[key]; ok {
+		t.Fatal("over-limit query was cached")
+	}
+}
+
+func TestParseErrorsAreNotCached(t *testing.T) {
+	resetParseCacheForTest()
+	const query = `$[`
+
+	if _, err := Parse(query); err == nil {
+		t.Fatal("expected invalid JSONPath to fail")
+	}
+
+	parseCache.mutex.Lock()
+	defer parseCache.mutex.Unlock()
+	key := parseCacheKey{jsonPath: query}
+	if _, ok := parseCache.entries[key]; ok {
+		t.Fatal("parse error was cached")
+	}
+	if got := parseCache.lru.Len(); got != 0 {
+		t.Fatalf("parse error changed cache size: got %d", got)
+	}
+}
+
+func TestParseCacheEvictsLeastRecentlyUsedEntry(t *testing.T) {
+	resetParseCacheForTest()
+
+	queries := make([]string, parseCacheMaxEntries+1)
+	for i := range queries {
+		queries[i] = fmt.Sprintf(`$.eviction_field_%d`, i)
+		if _, err := Parse(queries[i]); err != nil {
+			t.Fatalf("unexpected parse error for query %d: %v", i, err)
+		}
+	}
+
+	parseCache.mutex.Lock()
+	defer parseCache.mutex.Unlock()
+	if got := parseCache.lru.Len(); got != parseCacheMaxEntries {
+		t.Fatalf("got %d cache entries, want %d", got, parseCacheMaxEntries)
+	}
+	if _, ok := parseCache.entries[parseCacheKey{jsonPath: queries[0]}]; ok {
+		t.Fatal("least recently used entry was not evicted")
+	}
+	if _, ok := parseCache.entries[parseCacheKey{jsonPath: queries[parseCacheMaxEntries]}]; !ok {
+		t.Fatal("newest entry was not retained")
+	}
+}
+
+func TestCachedParserReusesCallerBuffer(t *testing.T) {
+	resetParseCacheForTest()
+	const query = `$.cached_buffer`
+	src := map[string]any{"cached_buffer": float64(7)}
+
+	fn, err := Parse(query)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dst := []any{float64(-1), float64(-2)}
+	for range 2 {
+		got, err := fn(src, &dst)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(got, []any{float64(7)}) {
+			t.Fatalf("got %#v, want cached result", got)
+		}
+		if len(dst) != 1 || dst[0] != float64(7) {
+			t.Fatalf("destination buffer was not reused: %#v", dst)
+		}
 	}
 }
