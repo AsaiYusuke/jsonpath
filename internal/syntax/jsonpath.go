@@ -73,6 +73,10 @@ func parseUncached(jsonPath string, config ...config.Config) (f func(src any, ds
 
 	parser.Buffer = jsonPath
 
+	// JSONPath queries are also held in a cache after parsing, so repeated
+	// backtracking does not justify the PEG parser's per-parse memoization cost.
+	DisableMemoize[uint32]()(&parser)
+
 	if parser.parse == nil {
 		parser.Init()
 	} else {
