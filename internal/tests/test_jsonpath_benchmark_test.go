@@ -37,6 +37,29 @@ func BenchmarkParserFunc_dotNotation(b *testing.B) {
 	execParserFunc(jsonPath, srcJSON, b)
 }
 
+func BenchmarkRetrieve_repeatedJSONPath(b *testing.B) {
+	const jsonPath = `$.a`
+	src := map[string]any{"a": 123.456}
+
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := jsonpath.Retrieve(jsonPath, src); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func BenchmarkParse_repeatedJSONPath(b *testing.B) {
+	const jsonPath = `$.a`
+
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := jsonpath.Parse(jsonPath); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
 func BenchmarkParserFunc_bracketNotation(b *testing.B) {
 	jsonPath := `$['a']`
 	srcJSON := `{"a":123.456}`
