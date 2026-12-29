@@ -104,7 +104,7 @@ func TestPegParserRepeatedRuleCalls(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			for attempt := 0; attempt < 2; attempt++ {
+			for attempt := range 2 {
 				err := parser.Parse(int(tt.rule))
 				if got := err == nil; got != tt.matches {
 					t.Fatalf("attempt %d: match = %v, want %v (error: %v)", attempt+1, got, tt.matches, err)

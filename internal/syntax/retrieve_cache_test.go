@@ -134,13 +134,11 @@ func TestParseCacheConcurrentErrors(t *testing.T) {
 	var wait sync.WaitGroup
 	errs := make(chan error, goroutines)
 	for range goroutines {
-		wait.Add(1)
-		go func() {
-			defer wait.Done()
+		wait.Go(func() {
 			if _, err := fn(map[string]any{}); err == nil {
 				errs <- fmt.Errorf("expected a missing-field error")
 			}
-		}()
+		})
 	}
 	wait.Wait()
 	close(errs)
