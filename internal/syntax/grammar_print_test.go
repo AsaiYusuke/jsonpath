@@ -7,14 +7,22 @@ import (
 
 func TestNodePrintPreservesNestedDepth(t *testing.T) {
 	root := &node[uint32]{
-		token: token[uint32]{pegRule: ruleexpression, begin: 0, end: 3},
+		pegRule: ruleexpression,
+		begin:   0,
+		end:     3,
 		up: &node[uint32]{
-			token: token[uint32]{pegRule: rulejsonpathQuery, begin: 0, end: 2},
+			pegRule: rulejsonpathQuery,
+			begin:   0,
+			end:     2,
 			up: &node[uint32]{
-				token: token[uint32]{pegRule: rulerootIdentifier, begin: 0, end: 1},
+				pegRule: rulerootIdentifier,
+				begin:   0,
+				end:     1,
 			},
 			next: &node[uint32]{
-				token: token[uint32]{pegRule: rulesegments, begin: 1, end: 3},
+				pegRule: rulesegments,
+				begin:   1,
+				end:     3,
 			},
 		},
 	}
